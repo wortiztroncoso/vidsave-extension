@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VidSave</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 400px;
+      min-height: 200px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      font-size: 13px;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #00adef, #0070d2);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header h1 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .header .logo {
+      width: 24px;
+      height: 24px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .status-bar {
+      padding: 10px 16px;
+      background: #16213e;
+      border-bottom: 1px solid #2a2a4a;
+      font-size: 12px;
+      color: #8892b0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-clear {
+      padding: 3px 10px;
+      border: 1px solid #ff6b6b44;
+      border-radius: 4px;
+      background: #ff6b6b11;
+      color: #ff6b6b;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-clear:hover {
+      background: #ff6b6b33;
+      border-color: #ff6b6b;
+    }
+
+    .stream-list {
+      max-height: 350px;
+      overflow-y: auto;
+    }
+
+    .stream-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .stream-list::-webkit-scrollbar-thumb {
+      background: #3a3a5a;
+      border-radius: 3px;
+    }
+
+    .empty-state {
+      padding: 40px 16px;
+      text-align: center;
+      color: #555;
+    }
+
+    .empty-state .icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+      opacity: 0.4;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .stream-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid #2a2a4a;
+      transition: background 0.15s;
+    }
+
+    .stream-item:hover {
+      background: #16213e;
+    }
+
+    .stream-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .stream-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: #e0e0e0;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stream-meta {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-resolution {
+      background: #00adef22;
+      color: #00adef;
+      border: 1px solid #00adef44;
+    }
+
+    .badge-type {
+      background: #7b61ff22;
+      color: #7b61ff;
+      border: 1px solid #7b61ff44;
+    }
+
+    .badge-progressive {
+      background: #00d4aa22;
+      color: #00d4aa;
+      border: 1px solid #00d4aa44;
+    }
+
+    .badge-hls {
+      background: #7b61ff22;
+      color: #7b61ff;
+      border: 1px solid #7b61ff44;
+    }
+
+    .badge-adaptive {
+      background: #ff9f4322;
+      color: #ff9f43;
+      border: 1px solid #ff9f4344;
+    }
+
+    .badge-config {
+      background: #8892b022;
+      color: #8892b0;
+      border: 1px solid #8892b044;
+    }
+
+    .stream-url {
+      font-size: 11px;
+      color: #555;
+      margin-bottom: 8px;
+      word-break: break-all;
+    }
+
+    .quality-select {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1px solid #3a3a5a;
+      border-radius: 6px;
+      background: #16213e;
+      color: #e0e0e0;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      min-width: 0;
+    }
+
+    .quality-select:hover:not(:disabled) {
+      border-color: #00adef;
+    }
+
+    .quality-select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .quality-select option {
+      background: #16213e;
+      color: #e0e0e0;
+    }
+
+    .stream-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn {
+      padding: 6px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #00adef;
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #008fcc;
+    }
+
+    .btn-secondary {
+      background: #2a2a4a;
+      color: #ccc;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #3a3a5a;
+    }
+
+    .btn-select {
+      background: #16213e;
+      color: #00adef;
+      border: 1px solid #00adef44;
+    }
+
+    .btn-select:hover:not(:disabled) {
+      background: #00adef22;
+    }
+
+    .progress-container {
+      margin-top: 8px;
+      display: none;
+    }
+
+    .progress-container.active {
+      display: block;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: #2a2a4a;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00adef, #00d4aa);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .progress-text {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #8892b0;
+    }
+
+    .variant-list {
+      margin-top: 8px;
+      display: none;
+    }
+
+    .variant-list.active {
+      display: block;
+    }
+
+    .variant-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: #16213e;
+      border-radius: 4px;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+    .variant-item:hover {
+      background: #1e2d50;
+    }
+
+    .variant-info {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .error-msg {
+      color: #ff6b6b;
+      font-size: 11px;
+      margin-top: 6px;
+    }
+
+    .info-msg {
+      color: #00d4aa;
+      font-size: 11px;
+      margin-top: 6px;
+      word-break: break-all;
+      font-family: monospace;
+      background: #16213e;
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid #00d4aa44;
+    }
+
+    .footer {
+      padding: 10px 16px;
+      background: #16213e;
+      border-top: 1px solid #2a2a4a;
+      text-align: center;
+      font-size: 11px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">VS</div>
+    <h1>VidSave</h1>
+  </div>
+
+  <div class="status-bar">
+    <span id="statusBar">Buscando streams en esta pestaña...</span>
+    <button class="btn-clear" id="clearBtn">Limpiar</button>
+  </div>
+
+  <div class="stream-list" id="streamList">
+    <div class="empty-state" id="emptyState">
+      <div class="icon">&#x1F4F9;</div>
+      <p>No se han detectado videos.<br>Reproduce un video y vuelve a abrir.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    VidSave v1.0 · Solo para contenido autorizado
+  </div>
+
+  <script src="hls-parser.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
